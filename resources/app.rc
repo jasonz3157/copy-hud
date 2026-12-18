@@ -1,0 +1,62 @@
+#include <windows.h>
+#pragma code_page(65001)
+
+1 RT_MANIFEST "resources/app.manifest"
+101 ICON "resources/app.ico"
+
+102 DIALOGEX 0, 0, 296, 320
+STYLE DS_SETFONT | DS_CENTER | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "copy-hud 设置"
+FONT 9, "Microsoft YaHei UI", 400, 0, 1
+BEGIN
+    ICON 101, -1, 14, 13, 20, 20
+    LTEXT "copy-hud", -1, 44, 11, 220, 12
+    LTEXT "复制时在屏幕下方预览，外观跟随系统。", -1, 44, 25, 242, 12
+    CONTROL "", -1, "Static", SS_ETCHEDHORZ, 14, 45, 268, 1
+
+    LTEXT "最大宽度", -1, 14, 60, 62, 12
+    EDITTEXT 201, 80, 56, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "逻辑像素   (120 – 1600)", -1, 146, 60, 136, 12
+    LTEXT "显示时长", -1, 14, 85, 62, 12
+    EDITTEXT 202, 80, 81, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "毫秒   (500 – 10000)", -1, 146, 85, 136, 12
+    CONTROL "开机启动（静默运行）", 203, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 108, 140, 14
+    CONTROL "隐藏托盘图标", 208, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 108, 120, 14
+    LTEXT "隐藏后，程序运行时再次打开 copy-hud.exe 即可进入设置。", -1, 14, 125, 268, 12
+
+    LTEXT "忽略列表", -1, 14, 146, 52, 12
+    LTEXT "每行一个进程名，例如 KeePassXC.exe", -1, 77, 146, 205, 12
+    EDITTEXT 204, 14, 162, 268, 48, ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN | WS_VSCROLL
+    CONTROL "WinShun 只提示新截图", 206, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 217, 268, 14
+    LTEXT "保留新截图提示，跳过历史粘贴。可保留上方的 WinShun.exe。", -1, 25, 234, 257, 14
+    LTEXT "本次启动后还没有显示过图片。", 207, 14, 252, 268, 12
+    LTEXT "设置保存到程序目录的 copy-hud.toml，复制内容不会写入文件。", 210, 14, 269, 268, 12
+
+    PUSHBUTTON "退出程序", 209, 14, 290, 62, 19
+    PUSHBUTTON "预览", 205, 98, 290, 56, 19
+    DEFPUSHBUTTON "保存", IDOK, 162, 290, 56, 19
+    PUSHBUTTON "取消", IDCANCEL, 226, 290, 56, 19
+END
+
+1 VERSIONINFO
+FILEVERSION 0,1,6,0
+PRODUCTVERSION 0,1,6,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "copy-hud"
+            VALUE "FileVersion", "0.1.6"
+            VALUE "ProductName", "copy-hud"
+            VALUE "ProductVersion", "0.1.6"
+            VALUE "OriginalFilename", "copy-hud.exe"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
