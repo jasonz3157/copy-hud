@@ -144,7 +144,7 @@ impl Request {
                 content: Content::Text(
                     "设计稿已更新，文件大小 50 MB，预计 5.6 秒完成同步。".into(),
                 ),
-                icon: Default::default(),
+                icon: self.screen.show_source_icon.then(icons::Icon::default),
             })
         } else {
             clipboard::capture(self)
@@ -231,7 +231,7 @@ impl App {
 
     fn request(&self, settings: Settings, notified: Option<Instant>) {
         self.dismiss();
-        if let Some(screen) = Screen::active(settings.width) {
+        if let Some(screen) = Screen::active(settings.width, settings.show_source_icon) {
             let _ = self.requests.send(Request {
                 id: self.generation.get(),
                 screen,

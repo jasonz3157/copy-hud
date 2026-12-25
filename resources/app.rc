@@ -20,9 +20,10 @@ BEGIN
     LTEXT "显示时长", -1, 14, 85, 62, 12
     EDITTEXT 202, 80, 81, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
     LTEXT "毫秒   (500 – 10000)", -1, 146, 85, 136, 12
-    CONTROL "开机启动（静默运行）", 203, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 108, 140, 14
-    CONTROL "隐藏托盘图标", 208, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 162, 108, 120, 14
-    LTEXT "隐藏后，程序运行时再次打开 copy-hud.exe 即可进入设置。", -1, 14, 125, 268, 12
+    CONTROL "显示来源应用图标", 211, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 106, 136, 14
+    CONTROL "开机启动（静默运行）", 203, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 154, 106, 128, 14
+    CONTROL "隐藏托盘图标", 208, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 124, 84, 14
+    LTEXT "隐藏后，再次运行 copy-hud.exe 可打开设置。", -1, 102, 126, 180, 12
 
     LTEXT "忽略列表", -1, 14, 146, 52, 12
     LTEXT "每行一个进程名，例如 KeePassXC.exe", -1, 77, 146, 205, 12
@@ -39,8 +40,8 @@ BEGIN
 END
 
 1 VERSIONINFO
-FILEVERSION 0,1,6,0
-PRODUCTVERSION 0,1,6,0
+FILEVERSION 0,1,7,0
+PRODUCTVERSION 0,1,7,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -49,9 +50,9 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "FileDescription", "copy-hud"
-            VALUE "FileVersion", "0.1.6"
+            VALUE "FileVersion", "0.1.7"
             VALUE "ProductName", "copy-hud"
-            VALUE "ProductVersion", "0.1.6"
+            VALUE "ProductVersion", "0.1.7"
             VALUE "OriginalFilename", "copy-hud.exe"
         END
     END

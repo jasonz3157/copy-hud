@@ -6,6 +6,7 @@ pub struct Settings {
     pub duration_ms: u32,
     pub ignored: Vec<String>,
     pub winshun_screenshots_only: bool,
+    pub show_source_icon: bool,
     pub hide_tray_icon: bool,
 }
 
@@ -16,6 +17,7 @@ impl Default for Settings {
             duration_ms: 1500,
             ignored: vec![],
             winshun_screenshots_only: false,
+            show_source_icon: true,
             hide_tray_icon: false,
         }
     }

@@ -105,6 +105,7 @@ const TIMING: i32 = 207;
 const HIDE_TRAY: i32 = 208;
 const EXIT_APP: i32 = 209;
 const NOTICE: i32 = 210;
+const SHOW_SOURCE_ICON: i32 = 211;
 
 pub(super) fn refresh_timing(app: &App) {
     let hwnd = app.dialog.get();
@@ -130,6 +131,7 @@ unsafe fn read_fields(hwnd: HWND) -> Result<Settings, &'static str> {
         &ignored,
     )?;
     config.winshun_screenshots_only = IsDlgButtonChecked(hwnd, WINSHUN) == BST_CHECKED;
+    config.show_source_icon = IsDlgButtonChecked(hwnd, SHOW_SOURCE_ICON) == BST_CHECKED;
     config.hide_tray_icon = IsDlgButtonChecked(hwnd, HIDE_TRAY) == BST_CHECKED;
     Ok(config)
 }
@@ -157,6 +159,7 @@ unsafe extern "system" fn dialog(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             for (id, checked) in [
                 (STARTUP, startup_entry().is_some()),
                 (WINSHUN, value.winshun_screenshots_only),
+                (SHOW_SOURCE_ICON, value.show_source_icon),
                 (HIDE_TRAY, value.hide_tray_icon),
             ] {
                 CheckDlgButton(hwnd, id, if checked { BST_CHECKED } else { BST_UNCHECKED });

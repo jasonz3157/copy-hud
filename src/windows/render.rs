@@ -26,10 +26,11 @@ pub struct Screen {
     work: RECT,
     pub(super) dpi: u32,
     max_width: i32,
+    pub(super) show_source_icon: bool,
 }
 
 impl Screen {
-    pub fn active(width: u32) -> Option<Self> {
+    pub fn active(width: u32, show_source_icon: bool) -> Option<Self> {
         unsafe {
             let monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
             let mut info = MONITORINFO {
@@ -47,6 +48,7 @@ impl Screen {
                 work: info.rcWork,
                 dpi: x.clamp(72, 480),
                 max_width: 0,
+                show_source_icon,
             };
             screen.max_width = screen
                 .px(width as i32)
@@ -63,8 +65,17 @@ impl Screen {
         self.px(26)
     }
 
+    // Use the same inset for text measurement, thumbnail sampling and painting.
+    fn icon_space(&self) -> i32 {
+        if self.show_source_icon {
+            self.icon_size() + self.px(12)
+        } else {
+            0
+        }
+    }
+
     fn available(&self) -> i32 {
-        self.max_width - 2 * self.px(16) - self.icon_size() - self.px(12)
+        self.max_width - 2 * self.px(16) - self.icon_space()
     }
 
     pub fn image_bounds(&self) -> (usize, usize) {
@@ -403,7 +414,7 @@ impl Body {
 }
 
 pub struct Layers {
-    icon: Picture,
+    icon: Option<Picture>,
     body: Body,
 }
 
@@ -415,7 +426,7 @@ impl Layers {
 
 impl Renderer {
     pub fn warm_up(&self) {
-        if let Some(screen) = Screen::active(120) {
+        if let Some(screen) = Screen::active(120, true) {
             let _ = self.text("Aa", screen, Smoothing::current());
         }
     }
@@ -428,9 +439,13 @@ impl Renderer {
                 Body::Image(pic)
             }
         };
-        let handle = preview.icon.handle();
-        let size = screen.icon_size();
-        let icon = self.icon(handle, size).or_else(|| gdi_icon(handle, size))?;
+        let icon = if let Some(source) = preview.icon {
+            let handle = source.handle();
+            let size = screen.icon_size();
+            Some(self.icon(handle, size).or_else(|| gdi_icon(handle, size))?)
+        } else {
+            None
+        };
         Some(Layers { icon, body })
     }
 }
@@ -479,12 +494,13 @@ impl Frame {
     fn paint(&mut self) {
         let surface = &mut self.surface;
         panel(surface, self.screen, self.dark, self.layers.is_image());
-        let icon = &self.layers.icon;
         let content = self.layers.body.picture(self.dark);
         let left = self.screen.px(12) + self.screen.px(16);
-        surface.place(left, (surface.height - icon.height as i32) / 2, icon);
+        if let Some(icon) = &self.layers.icon {
+            surface.place(left, (surface.height - icon.height as i32) / 2, icon);
+        }
         surface.place(
-            left + icon.width as i32 + self.screen.px(12),
+            left + self.screen.icon_space(),
             (surface.height - content.height as i32) / 2,
             content,
         );
@@ -533,6 +549,7 @@ mod tests {
             },
             dpi,
             max_width: 0,
+            show_source_icon: true,
         };
         screen.max_width = screen.px(120);
         screen
@@ -574,13 +591,80 @@ mod tests {
     }
 
     #[test]
+    fn hiding_source_icon_gives_text_and_thumbnails_the_full_inner_width() {
+        for dpi in [96, 120, 144, 192, 240] {
+            let with_icon = screen(dpi);
+            let plain = Screen {
+                show_source_icon: false,
+                ..with_icon
+            };
+            assert_eq!(plain.available(), plain.max_width - 2 * plain.px(16));
+            assert_eq!(
+                plain.available() - with_icon.available(),
+                plain.px(26) + plain.px(12)
+            );
+            assert_eq!(
+                plain.image_bounds(),
+                (plain.available() as usize, plain.px(96) as usize)
+            );
+        }
+    }
+
+    #[test]
+    fn iconless_settings_preview_and_image_have_equal_side_insets() {
+        let screen = Screen {
+            show_source_icon: false,
+            ..screen(192)
+        };
+        let sample = crate::windows::Request {
+            id: 1,
+            screen,
+            settings: crate::model::Settings {
+                width: 120,
+                show_source_icon: false,
+                ..Default::default()
+            },
+            notified: None,
+        }
+        .preview()
+        .unwrap();
+        assert!(sample.icon.is_none());
+        let image = Preview {
+            content: Content::Image(Picture {
+                width: 80,
+                height: 48,
+                pixels: vec![[24, 91, 182, 255]; 80 * 48],
+            }),
+            icon: None,
+        };
+        let renderer = Renderer::new();
+        for preview in [sample, image] {
+            let layers = renderer.prepare(preview, screen).unwrap();
+            assert!(layers.icon.is_none());
+            let mut frame = Frame::draw(layers, screen).unwrap();
+            let content = frame.layers.body.picture(frame.dark);
+            let inset = (screen.px(12) + screen.px(16)) as usize;
+            let stride = frame.surface.width as usize;
+            assert_eq!(stride, 2 * inset + content.width);
+            let y = (frame.surface.height as usize - content.height) / 2;
+            let pixels = frame.surface.pixels();
+            for (i, row) in content.pixels.chunks_exact(content.width).enumerate() {
+                let start = (y + i) * stride + inset;
+                for (x, pixel) in row.iter().enumerate().filter(|(_, p)| p[3] == 255) {
+                    assert_eq!(pixels[start + x], *pixel);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn width_and_position_on_scaled_secondary_monitor() {
         let renderer = Renderer::new();
         for dpi in [96, 120, 144, 192, 240] {
             let screen = screen(dpi);
             let preview = Preview {
                 content: Content::Text("A & B 你好 🪴 very long text".into()),
-                icon: Default::default(),
+                icon: Some(Default::default()),
             };
             let mut frame =
                 Frame::draw(renderer.prepare(preview, screen).unwrap(), screen).unwrap();
@@ -626,7 +710,7 @@ mod tests {
     fn theme_repaint_uses_the_exact_native_pixels_and_transparent_corners() {
         let preview = Preview {
             content: Content::Text("Hello".into()),
-            icon: Default::default(),
+            icon: Some(Default::default()),
         };
         let layers = Renderer::new().prepare(preview, screen(96)).unwrap();
         let mut frame = Frame::draw(layers, screen(96)).unwrap();
@@ -635,7 +719,7 @@ mod tests {
             frame.paint();
             let text = frame.layers.body.picture(dark);
             let x = (frame.screen.px(12) + frame.screen.px(16) + frame.screen.px(12)) as usize
-                + frame.layers.icon.width;
+                + frame.layers.icon.as_ref().unwrap().width;
             let y = (frame.surface.height as usize - text.height) / 2;
             let stride = frame.surface.width as usize;
             let pixels = frame.surface.pixels();

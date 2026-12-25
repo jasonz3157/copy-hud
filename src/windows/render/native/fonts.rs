@@ -182,6 +182,7 @@ mod tests {
                     work: Default::default(),
                     dpi,
                     max_width: 840,
+                    show_source_icon: true,
                 };
                 let format = fonts.format(&graphics.write, screen).unwrap();
                 assert_eq!(format.GetFontSize(), em_size);

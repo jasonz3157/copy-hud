@@ -239,6 +239,7 @@ mod tests {
                 work: Default::default(),
                 dpi: 192,
                 max_width: 840,
+                show_source_icon: true,
             };
             // Exercise Direct2D even on test displays with no subpixel profile.
             let params = graphics

@@ -13,6 +13,7 @@ fn encode(settings: &Settings) -> String {
     data.insert("width".into(), settings.width.into());
     data.insert("duration_ms".into(), settings.duration_ms.into());
     data.insert("ignored".into(), settings.ignored.clone().into());
+    data.insert("show_source_icon".into(), settings.show_source_icon.into());
     data.insert("hide_tray_icon".into(), settings.hide_tray_icon.into());
     data.insert(
         "winshun_screenshots_only".into(),
@@ -28,7 +29,7 @@ fn decode(raw: &str) -> Option<Settings> {
         Some(v) => u32::try_from(v.as_integer()?).ok(),
         None => Some(fallback),
     };
-    let flag = |name: &str| data.get(name).map_or(Some(false), Value::as_bool);
+    let flag = |name: &str, fallback| data.get(name).map_or(Some(fallback), Value::as_bool);
     let ignored = match data.get("ignored") {
         None => String::new(),
         Some(list) => list
@@ -44,8 +45,12 @@ fn decode(raw: &str) -> Option<Settings> {
         &ignored,
     )
     .ok()?;
-    settings.hide_tray_icon = flag("hide_tray_icon")?;
-    settings.winshun_screenshots_only = flag("winshun_screenshots_only")?;
+    settings.show_source_icon = flag("show_source_icon", defaults.show_source_icon)?;
+    settings.hide_tray_icon = flag("hide_tray_icon", defaults.hide_tray_icon)?;
+    settings.winshun_screenshots_only = flag(
+        "winshun_screenshots_only",
+        defaults.winshun_screenshots_only,
+    )?;
     Some(settings)
 }
 
@@ -99,11 +104,23 @@ mod tests {
     }
 
     #[test]
+    fn source_icon_defaults_on_for_existing_configs_and_saves_independently() {
+        assert!(decode("").unwrap().show_source_icon);
+        let mut prefs = decode("hide_tray_icon = true\nignored = ['WinShun.exe']").unwrap();
+        assert!(prefs.show_source_icon);
+        prefs.show_source_icon = false;
+        assert_eq!(decode(&encode(&prefs)).unwrap(), prefs);
+        prefs.hide_tray_icon = false;
+        assert_eq!(decode(&encode(&prefs)).unwrap(), prefs);
+    }
+
+    #[test]
     fn invalid_preferences_do_not_silently_disable_filtering() {
         for raw in [
             "width = -10",
             "duration_ms = 1",
             "hide_tray_icon = 'yes'",
+            "show_source_icon = 1",
             "ignored = ['*']",
             "ignored = [false]",
             "ignored = [",

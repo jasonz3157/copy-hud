@@ -22,7 +22,7 @@ pub enum Content {
 
 pub struct Preview {
     pub content: Content,
-    pub icon: Icon,
+    pub icon: Option<Icon>,
 }
 
 unsafe fn process_path(owner: HWND) -> Vec<u16> {
@@ -188,7 +188,10 @@ pub fn capture(request: &Request) -> Option<Preview> {
         let content = clip.content(request.screen.image_bounds(), policy)?;
         Some(Preview {
             content,
-            icon: Icon::source(owner, &path, request.screen),
+            icon: request
+                .screen
+                .show_source_icon
+                .then(|| Icon::source(owner, &path, request.screen)),
         })
     }
 }
