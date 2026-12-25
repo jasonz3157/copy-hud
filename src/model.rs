@@ -1,9 +1,28 @@
 use unicode_segmentation::UnicodeSegmentation;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Transparency(u8);
+
+impl Transparency {
+    pub fn new(percent: u32) -> Option<Self> {
+        (percent <= 99).then_some(Self(percent as u8))
+    }
+
+    pub fn percent(self) -> u32 {
+        u32::from(self.0)
+    }
+
+    // Apply the fade and the user's setting together, rounding only once.
+    pub fn alpha(self, fade: f32) -> u8 {
+        (255.0 * f32::from(100 - self.0) * fade / 100.0).round() as u8
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub width: u32,
     pub duration_ms: u32,
+    pub transparency: Transparency,
     pub ignored: Vec<String>,
     pub winshun_screenshots_only: bool,
     pub show_source_icon: bool,
@@ -15,6 +34,7 @@ impl Default for Settings {
         Self {
             width: 420,
             duration_ms: 1500,
+            transparency: Transparency::default(),
             ignored: vec![],
             winshun_screenshots_only: false,
             show_source_icon: true,
@@ -137,6 +157,29 @@ pub fn fit_text(text: &str, limit: i32, measure: impl Fn(&str) -> i32) -> String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transparency_scales_the_fade_and_never_hides_a_settled_hud() {
+        let opaque = Settings::default().transparency;
+        assert_eq!(opaque.percent(), 0);
+        assert_eq!(opaque.alpha(1.0), 255);
+        assert_eq!(opaque.alpha(0.5), 128);
+        let half = Transparency::new(50).unwrap();
+        assert_eq!(half.alpha(1.0), 128);
+        assert_eq!(half.alpha(0.5), 64);
+        assert_eq!(Transparency::new(99).unwrap().alpha(1.0), 3);
+        for percent in 0..=99 {
+            let value = Transparency::new(percent).unwrap();
+            assert_eq!(value.percent(), percent);
+            assert_eq!(value.alpha(0.0), 0);
+            assert_eq!(
+                u32::from(value.alpha(1.0)),
+                (255 * (100 - percent) + 50) / 100
+            );
+        }
+        assert!(Transparency::new(100).is_none());
+        assert!(Transparency::new(256).is_none());
+    }
 
     #[test]
     fn exact_ignore_match() {

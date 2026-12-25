@@ -3,7 +3,7 @@ mod icons;
 mod render;
 mod settings;
 
-use crate::model::Settings;
+use crate::model::{Settings, Transparency};
 use clipboard::{Content, Preview};
 use render::{Frame, Layers, Renderer, Screen};
 use std::{
@@ -44,11 +44,12 @@ struct Toast {
     frame: Frame,
     start: Instant,
     duration: u32,
+    transparency: Transparency,
     animate: bool,
 }
 
 impl Toast {
-    fn new(layers: Layers, screen: Screen, duration: u32) -> Option<Self> {
+    fn new(layers: Layers, screen: Screen, settings: &Settings) -> Option<Self> {
         let frame = Frame::draw(layers, screen)?;
         unsafe {
             let mut animations: i32 = 1;
@@ -85,7 +86,8 @@ impl Toast {
                 window,
                 frame,
                 start: Instant::now(),
-                duration,
+                duration: settings.duration_ms,
+                transparency: settings.transparency,
                 animate: animations != 0,
             })
         }
@@ -98,7 +100,7 @@ impl Toast {
             return None;
         }
         let remaining = self.duration - elapsed;
-        let (alpha, next) = if !self.animate {
+        let (fade, next) = if !self.animate {
             (1., remaining)
         } else if elapsed < 120 {
             let t = (elapsed + 10) as f32 / 130.;
@@ -108,7 +110,9 @@ impl Toast {
         } else {
             (1., remaining - 160)
         };
-        self.frame.present(self.window, alpha).then_some(next)
+        self.frame
+            .present(self.window, fade, self.transparency)
+            .then_some(next)
     }
 }
 
@@ -251,7 +255,7 @@ impl App {
 
     fn show(&self, layers: Layers, job: Request) {
         let is_image = layers.is_image();
-        if let Some(toast) = Toast::new(layers, job.screen, job.settings.duration_ms) {
+        if let Some(toast) = Toast::new(layers, job.screen, &job.settings) {
             let window = toast.window;
             self.toast.replace(Some(toast));
             if self.tick() {

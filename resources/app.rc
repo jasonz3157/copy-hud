@@ -14,20 +14,23 @@ BEGIN
     LTEXT "复制时在屏幕下方预览，外观跟随系统。", -1, 44, 25, 242, 12
     CONTROL "", -1, "Static", SS_ETCHEDHORZ, 14, 45, 268, 1
 
-    LTEXT "最大宽度", -1, 14, 60, 62, 12
-    EDITTEXT 201, 80, 56, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
-    LTEXT "逻辑像素   (120 – 1600)", -1, 146, 60, 136, 12
-    LTEXT "显示时长", -1, 14, 85, 62, 12
-    EDITTEXT 202, 80, 81, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
-    LTEXT "毫秒   (500 – 10000)", -1, 146, 85, 136, 12
-    CONTROL "显示来源应用图标", 211, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 106, 136, 14
-    CONTROL "开机启动（静默运行）", 203, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 154, 106, 128, 14
-    CONTROL "隐藏托盘图标", 208, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 124, 84, 14
-    LTEXT "隐藏后，再次运行 copy-hud.exe 可打开设置。", -1, 102, 126, 180, 12
+    LTEXT "最大宽度", -1, 14, 56, 62, 12
+    EDITTEXT 201, 80, 52, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "逻辑像素   (120 – 1600)", -1, 146, 56, 136, 12
+    LTEXT "显示时长", -1, 14, 78, 62, 12
+    EDITTEXT 202, 80, 74, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "毫秒   (500 – 10000)", -1, 146, 78, 136, 12
+    LTEXT "透明度", -1, 14, 100, 62, 12
+    EDITTEXT 212, 80, 96, 58, 17, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT "%   (0 – 99，0 为不透明)", -1, 146, 100, 136, 12
+    CONTROL "显示来源应用图标", 211, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 120, 136, 14
+    CONTROL "开机启动（静默运行）", 203, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 154, 120, 128, 14
+    CONTROL "隐藏托盘图标", 208, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 137, 84, 14
+    LTEXT "隐藏后，再次运行 copy-hud.exe 可打开设置。", -1, 102, 139, 180, 12
 
-    LTEXT "忽略列表", -1, 14, 146, 52, 12
-    LTEXT "每行一个进程名，例如 KeePassXC.exe", -1, 77, 146, 205, 12
-    EDITTEXT 204, 14, 162, 268, 48, ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN | WS_VSCROLL
+    LTEXT "忽略列表", -1, 14, 157, 52, 12
+    LTEXT "每行一个进程名，例如 KeePassXC.exe", -1, 77, 157, 205, 12
+    EDITTEXT 204, 14, 173, 268, 37, ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_WANTRETURN | WS_VSCROLL
     CONTROL "WinShun 只提示新截图", 206, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 14, 217, 268, 14
     LTEXT "保留新截图提示，跳过历史粘贴。可保留上方的 WinShun.exe。", -1, 25, 234, 257, 14
     LTEXT "本次启动后还没有显示过图片。", 207, 14, 252, 268, 12
@@ -40,8 +43,8 @@ BEGIN
 END
 
 1 VERSIONINFO
-FILEVERSION 0,1,7,0
-PRODUCTVERSION 0,1,7,0
+FILEVERSION 0,1,8,0
+PRODUCTVERSION 0,1,8,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -50,9 +53,9 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "FileDescription", "copy-hud"
-            VALUE "FileVersion", "0.1.7"
+            VALUE "FileVersion", "0.1.8"
             VALUE "ProductName", "copy-hud"
-            VALUE "ProductVersion", "0.1.7"
+            VALUE "ProductVersion", "0.1.8"
             VALUE "OriginalFilename", "copy-hud.exe"
         END
     END

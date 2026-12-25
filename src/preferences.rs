@@ -1,4 +1,4 @@
-use crate::model::Settings;
+use crate::model::{Settings, Transparency};
 use std::{
     fs::{self, File},
     io::{self, Write},
@@ -12,6 +12,10 @@ fn encode(settings: &Settings) -> String {
     let mut data = Table::new();
     data.insert("width".into(), settings.width.into());
     data.insert("duration_ms".into(), settings.duration_ms.into());
+    data.insert(
+        "transparency".into(),
+        settings.transparency.percent().into(),
+    );
     data.insert("ignored".into(), settings.ignored.clone().into());
     data.insert("show_source_icon".into(), settings.show_source_icon.into());
     data.insert("hide_tray_icon".into(), settings.hide_tray_icon.into());
@@ -45,6 +49,8 @@ fn decode(raw: &str) -> Option<Settings> {
         &ignored,
     )
     .ok()?;
+    settings.transparency =
+        Transparency::new(number("transparency", defaults.transparency.percent())?)?;
     settings.show_source_icon = flag("show_source_icon", defaults.show_source_icon)?;
     settings.hide_tray_icon = flag("hide_tray_icon", defaults.hide_tray_icon)?;
     settings.winshun_screenshots_only = flag(
@@ -115,10 +121,28 @@ mod tests {
     }
 
     #[test]
+    fn old_configs_are_opaque_and_transparency_round_trips() {
+        let mut prefs =
+            decode("width = 380\nshow_source_icon = false\nignored = ['WinShun.exe']").unwrap();
+        assert_eq!(prefs.transparency.percent(), 0);
+        for percent in [0, 1, 50, 99] {
+            prefs.transparency = Transparency::new(percent).unwrap();
+            let raw = encode(&prefs);
+            assert!(raw.contains(&format!("transparency = {percent}")));
+            assert_eq!(decode(&raw).unwrap(), prefs);
+        }
+    }
+
+    #[test]
     fn invalid_preferences_do_not_silently_disable_filtering() {
         for raw in [
             "width = -10",
             "duration_ms = 1",
+            "transparency = -1",
+            "transparency = 100",
+            "transparency = 256",
+            "transparency = 12.5",
+            "transparency = '50%'",
             "hide_tray_icon = 'yes'",
             "show_source_icon = 1",
             "ignored = ['*']",

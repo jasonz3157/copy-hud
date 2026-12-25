@@ -2,12 +2,15 @@ mod native;
 pub(super) use native::Renderer;
 
 // A 32-bit premultiplied DIB lets the whole window be click-through while
-// keeping antialiased corners, subtle translucency and a per-pixel shadow.
+// keeping antialiased corners and a per-pixel shadow.
 use super::{
     clipboard::{Content, Preview},
     settings,
 };
-use crate::{model::fit_text, picture::Picture};
+use crate::{
+    model::{fit_text, Transparency},
+    picture::Picture,
+};
 use std::{mem::size_of, ptr::null_mut, slice};
 use windows_sys::{
     core::w,
@@ -232,16 +235,13 @@ fn distance(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 {
     dx.max(dy).min(0.) + (dx.max(0.).powi(2) + dy.max(0.).powi(2)).sqrt() - r
 }
 
-fn panel(surface: &mut Surface, screen: Screen, dark: bool, image: bool) {
+fn panel(surface: &mut Surface, screen: Screen, dark: bool) {
     let margin = screen.px(12);
     let (w, h) = (surface.width - 2 * margin, surface.height - 2 * margin);
     let (sw, sh) = (surface.width, surface.height);
     let radius = screen.px(12) as f32;
     let sigma = screen.px(5) as f32;
-    let mut base = background(dark);
-    if image {
-        base[3] = if dark { 249 } else { 248 };
-    }
+    let base = background(dark);
     let border = if dark {
         [255, 255, 255, 44]
     } else {
@@ -493,7 +493,7 @@ impl Frame {
 
     fn paint(&mut self) {
         let surface = &mut self.surface;
-        panel(surface, self.screen, self.dark, self.layers.is_image());
+        panel(surface, self.screen, self.dark);
         let content = self.layers.body.picture(self.dark);
         let left = self.screen.px(12) + self.screen.px(16);
         if let Some(icon) = &self.layers.icon {
@@ -506,9 +506,10 @@ impl Frame {
         );
     }
 
-    pub fn present(&self, hwnd: HWND, opacity: f32) -> bool {
+    pub fn present(&self, hwnd: HWND, fade: f32, transparency: Transparency) -> bool {
         let mut dest = self.position;
-        dest.y += ((1. - opacity) * self.screen.px(6) as f32).round() as i32;
+        // Only the animation moves the HUD. Blend the fully composed frame once.
+        dest.y += ((1. - fade) * self.screen.px(6) as f32).round() as i32;
         let size = SIZE {
             cx: self.surface.width,
             cy: self.surface.height,
@@ -516,7 +517,7 @@ impl Frame {
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
-            SourceConstantAlpha: (255. * opacity).round() as u8,
+            SourceConstantAlpha: transparency.alpha(fade),
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
         unsafe {
@@ -648,6 +649,13 @@ mod tests {
             assert_eq!(stride, 2 * inset + content.width);
             let y = (frame.surface.height as usize - content.height) / 2;
             let pixels = frame.surface.pixels();
+            // The content and padding share an opaque base before the window fade.
+            let middle = (y + content.height / 2) * stride;
+            assert_eq!(pixels[middle + inset - 1], background(frame.dark));
+            assert_eq!(
+                pixels[middle + inset + content.width],
+                background(frame.dark)
+            );
             for (i, row) in content.pixels.chunks_exact(content.width).enumerate() {
                 let start = (y + i) * stride + inset;
                 for (x, pixel) in row.iter().enumerate().filter(|(_, p)| p[3] == 255) {

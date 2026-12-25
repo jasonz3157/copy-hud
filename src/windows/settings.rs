@@ -1,5 +1,8 @@
 use super::{app_icon, instance, App, STARTUP_ARG};
-use crate::{model::Settings, preferences};
+use crate::{
+    model::{Settings, Transparency},
+    preferences,
+};
 use std::{ffi::OsString, io, path::PathBuf, ptr::null_mut};
 use windows_sys::{
     core::w,
@@ -106,6 +109,7 @@ const HIDE_TRAY: i32 = 208;
 const EXIT_APP: i32 = 209;
 const NOTICE: i32 = 210;
 const SHOW_SOURCE_ICON: i32 = 211;
+const TRANSPARENCY: i32 = 212;
 
 pub(super) fn refresh_timing(app: &App) {
     let hwnd = app.dialog.get();
@@ -130,6 +134,15 @@ unsafe fn read_fields(hwnd: HWND) -> Result<Settings, &'static str> {
         GetDlgItemInt(hwnd, DURATION, null_mut(), 0),
         &ignored,
     )?;
+    // Read one extra character so that a pasted 100 is rejected, not read as 10.
+    let mut input = [0; 4];
+    let len = GetDlgItemTextW(hwnd, TRANSPARENCY, input.as_mut_ptr(), input.len() as i32) as usize;
+    config.transparency = String::from_utf16_lossy(&input[..len])
+        .parse::<u32>()
+        .ok()
+        .filter(|_| len <= 2)
+        .and_then(Transparency::new)
+        .ok_or("透明度应为 0 到 99 之间的整数。")?;
     config.winshun_screenshots_only = IsDlgButtonChecked(hwnd, WINSHUN) == BST_CHECKED;
     config.show_source_icon = IsDlgButtonChecked(hwnd, SHOW_SOURCE_ICON) == BST_CHECKED;
     config.hide_tray_icon = IsDlgButtonChecked(hwnd, HIDE_TRAY) == BST_CHECKED;
@@ -154,6 +167,7 @@ unsafe extern "system" fn dialog(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             SendMessageW(hwnd, WM_SETICON, ICON_SMALL as usize, app_icon() as isize);
             SetDlgItemInt(hwnd, WIDTH, value.width, 0);
             SetDlgItemInt(hwnd, DURATION, value.duration_ms, 0);
+            SetDlgItemInt(hwnd, TRANSPARENCY, value.transparency.percent(), 0);
             SendDlgItemMessageW(hwnd, IGNORED, EM_SETLIMITTEXT, 8192, 0);
             SetDlgItemTextW(hwnd, IGNORED, wide(&value.ignored.join("\r\n")).as_ptr());
             for (id, checked) in [
